@@ -1,0 +1,37 @@
+name: Test
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install LuaJIT and Busted
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq luajit lua-busted
+      - name: Run tests
+        run: busted --lua=luajit
+
+  neovim:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: mrjones2014/smart-splits.nvim
+          ref: v3.0.0
+          path: vendor/smart-splits.nvim
+      - name: Install Neovim
+        run: |
+          curl -fsSL https://github.com/neovim/neovim/releases/download/v0.11.6/nvim-linux-x86_64.tar.gz \
+            -o "$RUNNER_TEMP/nvim.tar.gz"
+          tar -xf "$RUNNER_TEMP/nvim.tar.gz" -C "$RUNNER_TEMP"
+      - name: Exercise the smart-splits.nvim backend
+        run: |
+          "$RUNNER_TEMP/nvim-linux-x86_64/bin/nvim" --headless -u NONE \
+            -l spec/neovim_smoke.lua vendor/smart-splits.nvim
